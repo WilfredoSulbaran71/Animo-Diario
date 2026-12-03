@@ -1,0 +1,6 @@
+{
+  "name": "Ánimo Diario",
+  "description": "Aplicación personal de motivación diaria con personajes 3D estilo clay.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
