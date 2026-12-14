@@ -1,10 +1,12 @@
-import { ArrowLeft } from 'lucide-react';
+
+import { ArrowLeft, LogOut } from 'lucide-react';
 import { ScreenStep } from '../types/mood';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface HeaderBarProps {
   currentStep: ScreenStep;
   onBack?: () => void;
+  onSignOut?: () => void;
 }
 
 const STEP_LABELS: Record<ScreenStep, string> = {
@@ -14,7 +16,11 @@ const STEP_LABELS: Record<ScreenStep, string> = {
   motivation: '3 / 3 · Motivación',
 };
 
-export function HeaderBar({ currentStep, onBack }: HeaderBarProps) {
+export function HeaderBar({
+  currentStep,
+  onBack,
+  onSignOut,
+}: HeaderBarProps) {
   return (
     <header className="app-header">
       <div className="app-header-inner">
@@ -33,8 +39,24 @@ export function HeaderBar({ currentStep, onBack }: HeaderBarProps) {
         )}
 
         <div className="flex items-center gap-3 shrink-0">
-          <span className="header-step-meta">{STEP_LABELS[currentStep]}</span>
+          <span className="header-step-meta">
+            {STEP_LABELS[currentStep]}
+          </span>
+
           <PWAInstallButton />
+
+          {onSignOut && (
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="header-back-btn"
+              aria-label="Cerrar sesión"
+              title="Cerrar sesión"
+            >
+              <LogOut className="w-4 h-4" aria-hidden="true" />
+              <span>Cerrar sesión</span>
+            </button>
+          )}
         </div>
       </div>
     </header>

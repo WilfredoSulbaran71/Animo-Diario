@@ -1,8 +1,35 @@
+
+# Dependencias
 node_modules/
-build/
+
+# Compilación y distribución
 dist/
+build/
+dev-dist/
+
+# Pruebas y cobertura
 coverage/
+
+# Archivos locales del editor
+.vscode/
+
+# Archivos del sistema operativo
 .DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
 *.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Variables de entorno
 .env*
 !.env.example
+
+# Archivos temporales
+*.tmp
+*.temp
+# Referencias visuales de diseño
+Diseño visual/

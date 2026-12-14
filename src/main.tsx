@@ -1,8 +1,19 @@
-import {createRoot} from 'react-dom/client';
-import {registerSW} from 'virtual:pwa-register';
-import App from './App.tsx';
+
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter } from 'react-router-dom';
+import { registerSW } from 'virtual:pwa-register';
+
+import App from './App';
+import { AuthProvider } from './contexts/AuthContext';
+
 import './index.css';
 
-registerSW({immediate: true});
+registerSW({ immediate: true });
 
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(
+  <BrowserRouter>
+    <AuthProvider>
+      <App />
+    </AuthProvider>
+  </BrowserRouter>
+);
