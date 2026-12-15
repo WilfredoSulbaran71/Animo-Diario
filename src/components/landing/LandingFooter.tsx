@@ -60,6 +60,16 @@ export function LandingFooter() {
               <p className="mt-1 italic text-[#C4D7B5]">
                 Tecnología e ideas venezolanas al servicio del mundo.
               </p>
+
+              <p className="mt-2">
+                <a
+                  href="/admin"
+                  className="text-white/45 transition-colors hover:text-white/80"
+                  aria-label="Acceso administrativo"
+                >
+                  Acceso administrativo
+                </a>
+              </p>
             </div>
           </div>
         </div>
