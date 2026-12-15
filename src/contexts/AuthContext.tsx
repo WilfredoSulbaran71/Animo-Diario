@@ -22,6 +22,8 @@ interface AuthContextValue {
   authEvent: AuthChangeEvent | null;
   isAdmin: boolean;
   adminLoading: boolean;
+  recoveryPending: boolean;
+  clearRecoveryPending: () => void;
 }
 
 interface AdminStatus {
@@ -32,15 +34,31 @@ interface AdminStatus {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
+function isRecoveryCallback(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+
+  const params = new URLSearchParams(
+    window.location.hash.replace(/^#/, '')
+  );
+
+  return params.get('type') === 'recovery';
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [authEvent, setAuthEvent] = useState<AuthChangeEvent | null>(null);
 
+  const [recoveryPending, setRecoveryPending] = useState(
+    isRecoveryCallback
+  );
+
   const [adminStatus, setAdminStatus] = useState<AdminStatus>({
     userId: null,
     isAdmin: false,
-    loading: false,
+    loading: true,
   });
 
   useEffect(() => {
@@ -50,6 +68,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAuthEvent(event);
       setSession(currentSession);
       setLoading(false);
+
+      if (event === 'PASSWORD_RECOVERY') {
+        setRecoveryPending(true);
+      }
     });
 
     return () => {
@@ -57,45 +79,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const clearRecoveryPending = () => {
+    setRecoveryPending(false);
+  };
+
   const userId = session?.user.id ?? null;
 
   useEffect(() => {
-    let active = true;
-
-    if (!userId) {
-      setAdminStatus({
-        userId: null,
-        isAdmin: false,
-        loading: false,
-      });
-
-      return () => {
-        active = false;
-      };
-    }
-
-    setAdminStatus({
-      userId,
-      isAdmin: false,
-      loading: true,
-    });
+    let cancelled = false;
 
     async function checkAdminStatus() {
-      const { data, error } = await supabase
-        .from('app_admins')
-        .select('user_id')
-        .eq('user_id', userId)
-        .maybeSingle();
-
-      if (!active) {
+      if (!userId) {
+        setAdminStatus({
+          userId: null,
+          isAdmin: false,
+          loading: false,
+        });
         return;
       }
 
+      setAdminStatus((previous) => ({
+        ...previous,
+        userId,
+        loading: true,
+      }));
+
+      const { data, error } = await supabase.rpc('is_admin');
+
+      if (cancelled) return;
+
       if (error) {
-        console.error(
-          'Error al verificar permisos administrativos:',
-          error.message
-        );
+        console.error('Error verificando permisos de administrador:', error);
 
         setAdminStatus({
           userId,
@@ -108,15 +122,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       setAdminStatus({
         userId,
-        isAdmin: Boolean(data),
+        isAdmin: data === true,
         loading: false,
       });
     }
 
-    void checkAdminStatus();
+    checkAdminStatus();
 
     return () => {
-      active = false;
+      cancelled = true;
     };
   }, [userId]);
 
@@ -125,11 +139,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     user: session?.user ?? null,
     loading,
     authEvent,
-    isAdmin:
-      adminStatus.userId === userId && adminStatus.isAdmin,
+    isAdmin: adminStatus.userId === userId && adminStatus.isAdmin,
     adminLoading:
       userId !== null &&
       (adminStatus.userId !== userId || adminStatus.loading),
+    recoveryPending,
+    clearRecoveryPending,
   };
 
   return (
@@ -142,8 +157,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 export function useAuth(): AuthContextValue {
   const context = useContext(AuthContext);
 
-  if (context === undefined) {
-    throw new Error('useAuth debe utilizarse dentro de AuthProvider');
+  if (!context) {
+    throw new Error(
+      'useAuth debe utilizarse dentro de un AuthProvider.'
+    );
   }
 
   return context;

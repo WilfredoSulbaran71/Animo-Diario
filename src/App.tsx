@@ -1,4 +1,3 @@
-
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   Navigate,
@@ -115,15 +114,11 @@ function RequireAdmin({ children }: { children: ReactNode }) {
 }
 
 function PublicHome() {
-  const { user, loading, authEvent } = useAuth();
+  const { user, loading } = useAuth();
   const navigate = useNavigate();
 
   if (loading) {
     return <LoadingScreen message="Verificando tu sesión..." />;
-  }
-
-  if (authEvent === 'PASSWORD_RECOVERY') {
-    return <AuthScreen />;
   }
 
   if (user) {
@@ -134,17 +129,13 @@ function PublicHome() {
 }
 
 function LoginPage() {
-  const { user, loading, authEvent } = useAuth();
+  const { user, loading } = useAuth();
   const location = useLocation();
 
   const redirectTo = getRedirectPath(location.state);
 
   if (loading) {
     return <LoadingScreen message="Verificando tu sesión..." />;
-  }
-
-  if (authEvent === 'PASSWORD_RECOVERY') {
-    return <AuthScreen />;
   }
 
   if (user) {
@@ -326,6 +317,13 @@ function MoodApp() {
 }
 
 export default function App() {
+  const { recoveryPending } = useAuth();
+
+  // La recuperación tiene prioridad sobre cualquier ruta.
+  if (recoveryPending) {
+    return <AuthScreen />;
+  }
+
   return (
     <Routes>
       <Route path="/" element={<PublicHome />} />

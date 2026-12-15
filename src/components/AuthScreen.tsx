@@ -13,10 +13,13 @@ import { useAuth } from '../contexts/AuthContext';
 type AuthMode = 'login' | 'register' | 'recovery' | 'update-password';
 
 export function AuthScreen() {
-  const { authEvent } = useAuth();
+  const {
+    recoveryPending,
+    clearRecoveryPending,
+  } = useAuth();
 
   const [mode, setMode] = useState<AuthMode>(
-    authEvent === 'PASSWORD_RECOVERY' ? 'update-password' : 'login'
+    recoveryPending ? 'update-password' : 'login'
   );
 
   const [fullName, setFullName] = useState('');
@@ -29,17 +32,12 @@ export function AuthScreen() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (authEvent === 'PASSWORD_RECOVERY') {
+    if (recoveryPending) {
       setMode('update-password');
       setMessage('');
       setError('');
-    } else if (authEvent === 'USER_UPDATED' && mode === 'update-password') {
-      setMode('login');
-      setPassword('');
-      setConfirmPassword('');
-      setMessage('Tu contraseña se actualizó correctamente.');
     }
-  }, [authEvent, mode]);
+  }, [recoveryPending]);
 
   function changeMode(nextMode: AuthMode) {
     setMode(nextMode);
@@ -74,7 +72,11 @@ export function AuthScreen() {
       return;
     }
 
-    if (mode === 'update-password' || mode === 'register' || mode === 'login') {
+    if (
+      mode === 'update-password' ||
+      mode === 'register' ||
+      mode === 'login'
+    ) {
       if (password.length < 8) {
         setError('La contraseña debe tener al menos 8 caracteres.');
         return;
@@ -122,7 +124,7 @@ export function AuthScreen() {
       } else if (mode === 'recovery') {
         const { error: recoveryError } =
           await supabase.auth.resetPasswordForEmail(cleanEmail, {
-           redirectTo: `${window.location.origin}/login`,
+            redirectTo: `${window.location.origin}/login`,
           });
 
         if (recoveryError) throw recoveryError;
@@ -136,9 +138,17 @@ export function AuthScreen() {
         });
 
         if (updateError) throw updateError;
+
+        setPassword('');
+        setConfirmPassword('');
+
+        setMessage(
+          'Tu contraseña se actualizó correctamente. Ya puedes iniciar sesión con tu nueva contraseña.'
+        );
       }
     } catch (err) {
-      console.error('Error en la recuperación de contraseña:', err);
+      console.error('Error en la autenticación:', err);
+
       const errorMessage =
         err instanceof Error ? err.message : '';
 
@@ -154,7 +164,9 @@ export function AuthScreen() {
       ) {
         setError(errorMessage);
       } else if (errorMessage.toLowerCase().includes('password')) {
-        setError('No se pudo actualizar la contraseña. Comprueba que cumple los requisitos.');
+        setError(
+          'No se pudo actualizar la contraseña. Comprueba que cumple los requisitos.'
+        );
       } else {
         setError(
           'No se pudo completar la operación. Verifica los datos e inténtalo nuevamente.'
@@ -356,6 +368,18 @@ export function AuthScreen() {
           {mode === 'recovery' && (
             <button type="button" onClick={() => changeMode('login')}>
               Volver al inicio de sesión
+            </button>
+          )}
+
+          {mode === 'update-password' && message && (
+            <button
+              type="button"
+              onClick={() => {
+                clearRecoveryPending();
+                changeMode('login');
+              }}
+            >
+              Ir al inicio de sesión
             </button>
           )}
         </div>

@@ -7,7 +7,7 @@ const SUCCESS_MESSAGE =
 
 export default {
   fetch: withSupabase(
-    { auth: "publishable" },
+   { auth: "none" },
     async (req, ctx) => {
       if (req.method !== "POST") {
         return Response.json(
