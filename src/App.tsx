@@ -158,10 +158,12 @@ function LoginPage() {
       );
     }
 
-    const redirectTo =
-      requestedRedirect === '/admin'
-        ? (isAdmin ? '/admin' : '/app')
-        : requestedRedirect ?? (isAdmin ? '/admin' : '/app');
+    // El rol administrativo tiene prioridad sobre rutas anteriores.
+    const redirectTo = isAdmin
+      ? '/admin'
+      : requestedRedirect === '/admin'
+        ? '/app'
+        : requestedRedirect ?? '/app';
 
     return <Navigate to={redirectTo} replace />;
   }
