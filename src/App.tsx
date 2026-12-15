@@ -1,3 +1,4 @@
+
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   Navigate,
@@ -39,13 +40,13 @@ function LoadingScreen({ message }: { message: string }) {
   );
 }
 
-function getRedirectPath(state: unknown): string {
+function getRedirectPath(state: unknown): string | null {
   if (
     typeof state !== 'object' ||
     state === null ||
     !('from' in state)
   ) {
-    return '/app';
+    return null;
   }
 
   const from = state.from;
@@ -55,7 +56,7 @@ function getRedirectPath(state: unknown): string {
     !from.startsWith('/') ||
     from.startsWith('//')
   ) {
-    return '/app';
+    return null;
   }
 
   return from;
@@ -114,31 +115,54 @@ function RequireAdmin({ children }: { children: ReactNode }) {
 }
 
 function PublicHome() {
-  const { user, loading } = useAuth();
+  const { user, loading, isAdmin, adminLoading } = useAuth();
   const navigate = useNavigate();
 
   if (loading) {
     return <LoadingScreen message="Verificando tu sesión..." />;
   }
 
+  if (user && adminLoading) {
+    return (
+      <LoadingScreen message="Verificando permisos administrativos..." />
+    );
+  }
+
   if (user) {
-    return <Navigate to="/app" replace />;
+    return <Navigate to={isAdmin ? '/admin' : '/app'} replace />;
   }
 
   return <LandingPage onLogin={() => navigate('/login')} />;
 }
 
 function LoginPage() {
-  const { user, loading } = useAuth();
+  const {
+    user,
+    loading,
+    isAdmin,
+    adminLoading,
+  } = useAuth();
+
   const location = useLocation();
 
-  const redirectTo = getRedirectPath(location.state);
+  const requestedRedirect = getRedirectPath(location.state);
 
   if (loading) {
     return <LoadingScreen message="Verificando tu sesión..." />;
   }
 
   if (user) {
+    if (adminLoading) {
+      return (
+        <LoadingScreen message="Verificando permisos administrativos..." />
+      );
+    }
+
+    const redirectTo =
+      requestedRedirect === '/admin'
+        ? (isAdmin ? '/admin' : '/app')
+        : requestedRedirect ?? (isAdmin ? '/admin' : '/app');
+
     return <Navigate to={redirectTo} replace />;
   }
 
