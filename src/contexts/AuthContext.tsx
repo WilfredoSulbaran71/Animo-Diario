@@ -39,11 +39,18 @@ function isRecoveryCallback(): boolean {
     return false;
   }
 
-  const params = new URLSearchParams(
+  const queryParams = new URLSearchParams(
+    window.location.search
+  );
+
+  const hashParams = new URLSearchParams(
     window.location.hash.replace(/^#/, '')
   );
 
-  return params.get('type') === 'recovery';
+  return (
+    queryParams.get('flow') === 'recovery' ||
+    hashParams.get('type') === 'recovery'
+  );
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -81,6 +88,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const clearRecoveryPending = () => {
     setRecoveryPending(false);
+
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+
+      url.searchParams.delete('flow');
+
+      const cleanUrl =
+        url.pathname +
+        (url.search ? url.search : '') +
+        url.hash;
+
+      window.history.replaceState(
+        window.history.state,
+        '',
+        cleanUrl
+      );
+    }
   };
 
   const userId = session?.user.id ?? null;

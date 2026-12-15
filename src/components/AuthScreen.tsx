@@ -124,7 +124,7 @@ export function AuthScreen() {
       } else if (mode === 'recovery') {
         const { error: recoveryError } =
           await supabase.auth.resetPasswordForEmail(cleanEmail, {
-            redirectTo: `${window.location.origin}/login`,
+            redirectTo: `${window.location.origin}/login?flow=recovery`,
           });
 
         if (recoveryError) throw recoveryError;
