@@ -24,6 +24,7 @@ import { AdminPage } from './pages/AdminPage';
 
 import { useAuth } from './contexts/AuthContext';
 import { supabase } from './lib/supabase';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 
 import { MOOD_OPTIONS } from './data/moods';
 import type { MoodId, ScreenStep } from './types/mood';
@@ -177,6 +178,7 @@ function LoginPage() {
 }
 
 function MoodApp() {
+  const reduceMotion = useReducedMotion();
   const { user } = useAuth();
   const userId = user?.id;
 
@@ -615,6 +617,15 @@ function MoodApp() {
       />
 
       <main className="main-stage">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={currentStep}
+            className="w-full flex-1 flex flex-col"
+            initial={reduceMotion ? false : { opacity: 0, y: 18, filter: 'blur(4px)' }}
+            animate={reduceMotion ? undefined : { opacity: 1, y: 0, filter: 'blur(0px)' }}
+            exit={reduceMotion ? undefined : { opacity: 0, y: -10, filter: 'blur(3px)' }}
+            transition={{ duration: reduceMotion ? 0 : 0.34, ease: [0.22, 1, 0.36, 1] }}
+          >
         {currentStep === 'welcome' && (
           <WelcomeScreen
             userName={userName}
@@ -663,6 +674,8 @@ function MoodApp() {
             onBack={handleBack}
           />
         )}
+          </motion.div>
+        </AnimatePresence>
       </main>
 
       <OfflineIndicator />

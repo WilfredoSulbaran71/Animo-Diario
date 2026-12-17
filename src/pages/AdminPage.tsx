@@ -12,6 +12,7 @@ import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { RequestsSection } from '../components/admin/RequestsSection';
 import { InvitationsSection } from '../components/admin/InvitationsSection';
+import { Reveal } from '../components/animation/Reveal';
 
 export function AdminPage() {
   async function handleSignOut() {
@@ -53,6 +54,7 @@ export function AdminPage() {
       </header>
 
       <main className="mx-auto max-w-7xl px-6 py-10">
+        <Reveal>
         <div className="mb-10">
           <Link
             to="/app"
@@ -76,6 +78,9 @@ export function AdminPage() {
           </p>
         </div>
 
+        </Reveal>
+
+        <Reveal delay={0.08}>
         <div className="grid gap-5 md:grid-cols-3">
           <section className="rounded-2xl border border-[#C9D2C5] bg-white p-6">
             <ClipboardList className="mb-5 text-[#667B57]" size={28} />
@@ -107,9 +112,10 @@ export function AdminPage() {
             </p>
           </section>
         </div>
+        </Reveal>
 
-        <RequestsSection />
-        <InvitationsSection />
+        <Reveal delay={0.12}><RequestsSection /></Reveal>
+        <Reveal delay={0.18}><InvitationsSection /></Reveal>
       </main>
     </div>
   );

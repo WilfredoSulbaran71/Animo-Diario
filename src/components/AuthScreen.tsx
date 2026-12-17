@@ -9,10 +9,12 @@ import {
 
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
+import { motion, useReducedMotion } from 'motion/react';
 
 type AuthMode = 'login' | 'register' | 'recovery' | 'update-password';
 
 export function AuthScreen() {
+  const reduceMotion = useReducedMotion();
   const {
     recoveryPending,
     clearRecoveryPending,
@@ -193,8 +195,19 @@ export function AuthScreen() {
 
   return (
     <section className="auth-layout screen-enter">
-      <div className="auth-card">
-        <div className="auth-heading">
+      <motion.div
+        className="auth-card"
+        initial={reduceMotion ? false : { opacity: 0, y: 24, scale: 0.98 }}
+        animate={reduceMotion ? undefined : { opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.62, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <motion.div
+          key={mode}
+          className="auth-heading"
+          initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+          animate={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, ease: 'easeOut' }}
+        >
           <div className="auth-symbol">
             <LockKeyhole aria-hidden="true" />
           </div>
@@ -202,9 +215,16 @@ export function AuthScreen() {
           <h1 className="auth-title">{heading}</h1>
 
           <p className="auth-description">{description}</p>
-        </div>
+        </motion.div>
 
-        <form onSubmit={handleSubmit} className="auth-form">
+        <motion.form
+          key={`form-${mode}`}
+          onSubmit={handleSubmit}
+          className="auth-form"
+          initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+          animate={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.04, ease: 'easeOut' }}
+        >
           {mode === 'register' && (
             <div className="auth-field">
               <label htmlFor="auth-name">Nombre</label>
@@ -339,7 +359,7 @@ export function AuthScreen() {
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             )}
           </button>
-        </form>
+        </motion.form>
 
         <div className="auth-switch">
           {mode === 'login' && (
@@ -383,7 +403,7 @@ export function AuthScreen() {
             </button>
           )}
         </div>
-      </div>
+      </motion.div>
     </section>
   );
 }

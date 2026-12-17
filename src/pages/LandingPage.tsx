@@ -6,6 +6,7 @@ import { PhilosophySection } from '../components/landing/PhilosophySection';
 import { InvitationCTA } from '../components/landing/InvitationCTA';
 import { InvitationRequestForm } from '../components/landing/InvitationRequestForm';
 import { LandingFooter } from '../components/landing/LandingFooter';
+import { Reveal } from '../components/animation/Reveal';
 
 interface LandingPageProps {
   onLogin: () => void;
@@ -37,19 +38,17 @@ export function LandingPage({ onLogin }: LandingPageProps) {
         onLogin={onLogin}
       />
 
-      <MoodIntroduction />
+      <Reveal><MoodIntroduction /></Reveal>
 
       <div id="como-funciona" className="scroll-mt-6">
-        <HowItWorks />
+        <Reveal><HowItWorks /></Reveal>
       </div>
 
-      <PhilosophySection />
+      <Reveal><PhilosophySection /></Reveal>
 
-      <InvitationCTA
-        onRequestInvitation={handleRequestInvitation}
-      />
+      <Reveal><InvitationCTA onRequestInvitation={handleRequestInvitation} /></Reveal>
 
-      <InvitationRequestForm />
+      <Reveal><InvitationRequestForm /></Reveal>
 
       <LandingFooter />
     </main>

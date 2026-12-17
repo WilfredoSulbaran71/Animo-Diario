@@ -40,13 +40,14 @@ export function WelcomeScreen({
 
   return (
     <section
-      className="welcome-layout screen-enter"
+      className="welcome-layout"
       aria-labelledby="welcome-heading"
     >
       <div className="welcome-card">
         <WelcomeMotif />
 
-        <div className="flex flex-col items-center gap-3">
+        {/* Saludo */}
+        <div className="welcome-content welcome-content-top">
           <h1 id="welcome-heading" className="welcome-greeting">
             ¡Hola, {userName}!
           </h1>
@@ -84,14 +85,19 @@ export function WelcomeScreen({
           )}
         </div>
 
-        <div className="flex flex-col items-center gap-2">
-          <p className="welcome-question-main">¿Qué tal te va?</p>
+        {/* Preguntas */}
+        <div className="welcome-content welcome-content-middle">
+          <p className="welcome-question-main">
+            ¿Qué tal te va?
+          </p>
+
           <p className="welcome-question-sub">
             ¿Cómo está tu ánimo hoy?
           </p>
         </div>
 
-        <div className="w-full pt-2 sm:w-auto">
+        {/* Acción principal */}
+        <div className="welcome-content welcome-content-bottom">
           <button
             type="button"
             onClick={onContinue}

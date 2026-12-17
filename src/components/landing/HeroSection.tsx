@@ -1,6 +1,7 @@
 
 import { MOOD_OPTIONS } from '../../data/moods';
 import { MoodCharacter } from '../MoodCharacter';
+import { motion, useReducedMotion } from 'motion/react';
 
 interface HeroSectionProps {
   onDiscoverInvitation: () => void;
@@ -11,6 +12,7 @@ export function HeroSection({
   onDiscoverInvitation,
   onLogin,
 }: HeroSectionProps) {
+  const reduceMotion = useReducedMotion();
   const featuredMoods = MOOD_OPTIONS.filter((mood) =>
     ['genial', 'bien', 'triste'].includes(mood.id)
   );
@@ -51,7 +53,12 @@ export function HeroSection({
         {/* Contenido principal */}
         <div className="grid items-center gap-14 pt-16 sm:pt-20 lg:grid-cols-2 lg:gap-16 lg:pt-24">
           {/* Texto */}
-          <div className="max-w-2xl">
+          <motion.div
+            className="max-w-2xl"
+            initial={reduceMotion ? false : { opacity: 0, y: 34 }}
+            animate={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+            transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+          >
             <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-[#E1EBDD]">
               <span className="h-2 w-2 rounded-full bg-[#C4D7B5]" />
               Un espacio para conectar contigo
@@ -93,19 +100,28 @@ export function HeroSection({
             <p className="mt-6 text-sm text-white/60">
               Un momento para ti. A tu ritmo, cada día.
             </p>
-          </div>
+          </motion.div>
 
           {/* Personajes */}
-          <div className="relative mx-auto w-full max-w-lg">
-            <div
+          <motion.div
+            className="relative mx-auto w-full max-w-lg"
+            initial={reduceMotion ? false : { opacity: 0, scale: 0.92, y: 24 }}
+            animate={reduceMotion ? undefined : { opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 1, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <motion.div
               aria-hidden="true"
+              animate={reduceMotion ? undefined : { scale: [1, 1.08, 1], opacity: [0.55, 0.85, 0.55] }}
+              transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
               className="absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#A6C3A2]/20 blur-2xl sm:h-96 sm:w-96"
             />
 
             <div className="relative grid grid-cols-3 items-center gap-3 sm:gap-5">
               {featuredMoods.map((mood, index) => (
-                <div
+                <motion.div
                   key={mood.id}
+                  animate={reduceMotion ? undefined : { y: index === 1 ? [0, -9, 0] : [0, 8, 0] }}
+                  transition={{ duration: 5 + index, repeat: Infinity, ease: "easeInOut", delay: index * 0.25 }}
                   className={`flex flex-col items-center ${
                     index === 1 ? '-translate-y-8 sm:-translate-y-12' : 'translate-y-5'
                   }`}
@@ -119,7 +135,7 @@ export function HeroSection({
                   <span className="mt-4 rounded-full border border-white/20 bg-[#104A45]/70 px-3 py-1.5 text-xs font-semibold text-white sm:px-4 sm:text-sm">
                     {mood.label}
                   </span>
-                </div>
+                </motion.div>
               ))}
             </div>
 
@@ -128,7 +144,7 @@ export function HeroSection({
                 Todos los estados de ánimo tienen su lugar.
               </p>
             </div>
-          </div>
+          </motion.div>
         </div>
       </div>
 

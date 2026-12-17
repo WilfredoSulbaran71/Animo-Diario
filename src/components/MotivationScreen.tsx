@@ -5,6 +5,7 @@ import { Check, RefreshCw, Share2 } from 'lucide-react';
 import type { MoodOption } from '../types/mood';
 import { shareQuote } from '../utils/motivation';
 import { MoodCharacter } from './MoodCharacter';
+import { motion, useReducedMotion } from 'motion/react';
 
 interface MotivationScreenProps {
   mood: MoodOption;
@@ -45,6 +46,7 @@ export function MotivationScreen({
   onReopenHistoryPrompt,
   onOpenHistory,
 }: MotivationScreenProps) {
+  const reduceMotion = useReducedMotion();
   const [shareStatus, setShareStatus] = useState('');
   const [isSharing, setIsSharing] = useState(false);
 
@@ -310,8 +312,19 @@ export function MotivationScreen({
       className="motivation-stage screen-enter"
       aria-labelledby="motivation-quote"
     >
-      <div className="motivation-card">
-        <MoodCharacter mood={mood} variant="featured" />
+      <motion.div
+        className="motivation-card"
+        initial={reduceMotion ? false : { opacity: 0, y: 24, scale: 0.98 }}
+        animate={reduceMotion ? undefined : { opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.62, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0, scale: 0.82, rotate: -4 }}
+          animate={reduceMotion ? undefined : { opacity: 1, scale: 1, rotate: 0 }}
+          transition={{ duration: 0.72, delay: 0.12, type: 'spring', stiffness: 150, damping: 17 }}
+        >
+          <MoodCharacter mood={mood} variant="featured" />
+        </motion.div>
 
         <div className="motivation-kicker">
           <span>Tu dosis de motivación para hoy</span>
@@ -357,7 +370,7 @@ export function MotivationScreen({
         </div>
 
         <p className="motivation-farewell">{mood.farewell}</p>
-      </div>
+      </motion.div>
 
       <button
         type="button"

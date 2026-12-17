@@ -1,3 +1,4 @@
+
 @import "tailwindcss";
 
 @theme {
@@ -148,7 +149,7 @@
   }
 }
 
-/* Screen Transitions (Compositor-only, <= 200ms) */
+/* Screen Transitions */
 .screen-enter {
   animation: screenFadeUp 200ms var(--ease-settle) both;
 }
@@ -187,10 +188,15 @@
   }
 }
 
+/* Main welcome card with integrated sunrise background */
 .welcome-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   width: 100%;
   max-width: 44rem;
-  background-color: var(--bg-surface);
+  min-height: 34rem;
+  background-color: #f9e6c7;
   border: 1px solid var(--border-hairline);
   border-radius: 1.75rem;
   padding: 2rem 1.5rem;
@@ -198,14 +204,70 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: space-between;
   text-align: center;
   gap: 1.5rem;
 }
 
+/* Sunrise occupies the entire card, not a separate inner panel */
+.welcome-sunrise {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.welcome-sunrise svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* All welcome content stays above the animated background */
+.welcome-content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+}
+
+.welcome-content-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding-top: 0.5rem;
+}
+
+.welcome-content-middle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.625rem;
+  margin-top: auto;
+  margin-bottom: auto;
+}
+
+.welcome-content-bottom {
+  display: flex;
+  justify-content: center;
+  padding-top: 0.5rem;
+}
+
 @media (min-width: 640px) {
   .welcome-card {
-    padding: 3rem 3rem;
+    min-height: 36rem;
+    padding: 3rem;
     gap: 1.75rem;
+  }
+
+  .welcome-content-top {
+    padding-top: 0.75rem;
+  }
+
+  .welcome-content-bottom {
+    padding-bottom: 0.25rem;
   }
 }
 
@@ -386,22 +448,27 @@
   background-color: var(--mood-genial-tint);
   border-color: var(--mood-genial-ring);
 }
+
 .mood-card--bien.mood-card--selected {
   background-color: var(--mood-bien-tint);
   border-color: var(--mood-bien-ring);
 }
+
 .mood-card--aburrido.mood-card--selected {
   background-color: var(--mood-aburrido-tint);
   border-color: var(--mood-aburrido-ring);
 }
+
 .mood-card--confundido.mood-card--selected {
   background-color: var(--mood-confundido-tint);
   border-color: var(--mood-confundido-ring);
 }
+
 .mood-card--enojado.mood-card--selected {
   background-color: var(--mood-enojado-tint);
   border-color: var(--mood-enojado-ring);
 }
+
 .mood-card--triste.mood-card--selected {
   background-color: var(--mood-triste-tint);
   border-color: var(--mood-triste-ring);
@@ -676,20 +743,6 @@
   outline-offset: 2px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .screen-enter,
-  .quote-enter {
-    animation: none;
-  }
-  .mood-card,
-  .btn-primary,
-  .btn-secondary,
-  .header-back-btn,
-  .pwa-install-btn-visual {
-    transition: none;
-  }
-}
-
 /* PWA Install & Offline UI */
 .pwa-install-btn {
   display: inline-flex;
@@ -935,4 +988,94 @@
 
 .auth-switch button:hover {
   text-decoration: underline;
+}
+
+/* Motion language: responsive, restrained and consistent across the app. */
+@media (prefers-reduced-motion: no-preference) {
+  .btn-primary,
+  .btn-secondary,
+  .auth-submit,
+  .header-back-btn,
+  .name-edit-trigger {
+    transition-duration: 220ms;
+  }
+
+  .btn-primary:hover,
+  .btn-secondary:hover,
+  .auth-submit:hover {
+    transform: translateY(-2px);
+  }
+
+  .welcome-card,
+  .motivation-card,
+  .auth-card {
+    will-change: transform, opacity;
+  }
+
+  .motivation-quote {
+    animation: quoteReveal 520ms var(--ease-settle) both;
+  }
+
+  .auth-symbol {
+    animation: symbolArrival 700ms var(--ease-settle) both;
+  }
+
+  .mood-card .mood-name,
+  .mood-card .mood-selection-state {
+    transition: color 220ms var(--ease-settle), transform 220ms var(--ease-settle);
+  }
+
+  .mood-card:hover .mood-name {
+    transform: translateY(-1px);
+  }
+}
+
+@keyframes quoteReveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes symbolArrival {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.82) rotate(-8deg);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.04) rotate(2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-enter,
+  .quote-enter {
+    animation: none;
+  }
+
+  .mood-card,
+  .btn-primary,
+  .btn-secondary,
+  .header-back-btn,
+  .pwa-install-btn-visual {
+    transition: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

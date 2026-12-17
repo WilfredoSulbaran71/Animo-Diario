@@ -1,6 +1,7 @@
 
 import { ArrowLeft, History } from 'lucide-react';
 import { MOOD_OPTIONS } from '../data/moods';
+import { motion, useReducedMotion } from 'motion/react';
 
 export interface MoodHistoryEntry {
   id: string;
@@ -32,6 +33,7 @@ export function MoodHistoryScreen({
   onRetry,
   onBack,
 }: MoodHistoryScreenProps) {
+  const reduceMotion = useReducedMotion();
   const moodStats = MOOD_OPTIONS.map((mood) => {
     const count = entries.filter(
       (entry) => entry.mood_id === mood.id
@@ -199,8 +201,11 @@ export function MoodHistoryScreen({
           </div>
 
           <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-center sm:justify-center sm:gap-10">
-            <div
+            <motion.div
               className="relative h-48 w-48 shrink-0 rounded-full"
+              initial={reduceMotion ? false : { opacity: 0, rotate: -90, scale: 0.78 }}
+              animate={reduceMotion ? undefined : { opacity: 1, rotate: 0, scale: 1 }}
+              transition={{ duration: 0.9, type: 'spring', stiffness: 90, damping: 18 }}
               style={{ background: chartGradient }}
               role="img"
               aria-label={`Distribución de ${entries.length} registros de estados de ánimo`}
@@ -214,7 +219,7 @@ export function MoodHistoryScreen({
                   {entries.length === 1 ? 'registro' : 'registros'}
                 </span>
               </div>
-            </div>
+            </motion.div>
 
             <div className="w-full min-w-0 flex-1">
               <h3 className="mb-3 text-sm font-semibold text-[var(--text-primary)]">
@@ -223,9 +228,12 @@ export function MoodHistoryScreen({
 
               <ul className="space-y-3">
                 {moodStats.map((mood) => (
-                  <li
+                  <motion.li
                     key={mood.id}
                     className="flex items-center justify-between gap-3"
+                    initial={reduceMotion ? false : { opacity: 0, x: 16 }}
+                    animate={reduceMotion ? undefined : { opacity: 1, x: 0 }}
+                    transition={{ duration: 0.35, delay: reduceMotion ? 0 : moodStats.indexOf(mood) * 0.055 }}
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <span
@@ -245,7 +253,7 @@ export function MoodHistoryScreen({
                         ({mood.percentage}%)
                       </span>
                     </span>
-                  </li>
+                  </motion.li>
                 ))}
               </ul>
             </div>

@@ -3,6 +3,7 @@ import { ArrowRight, Check } from 'lucide-react';
 import { MOOD_OPTIONS } from '../data/moods';
 import type { MoodId } from '../types/mood';
 import { MoodCharacter } from './MoodCharacter';
+import { motion, useReducedMotion } from 'motion/react';
 
 interface MoodSelectionScreenProps {
   userName: string;
@@ -17,6 +18,7 @@ export function MoodSelectionScreen({
   onSelectMood,
   onConfirmMood,
 }: MoodSelectionScreenProps) {
+  const reduceMotion = useReducedMotion();
   const transitionTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -56,7 +58,7 @@ export function MoodSelectionScreen({
           const isSelected = selectedMoodId === mood.id;
 
           return (
-            <button
+            <motion.button
               key={mood.id}
               type="button"
               onClick={() => handleCardClick(mood.id)}
@@ -64,6 +66,11 @@ export function MoodSelectionScreen({
               className={`mood-card mood-card--${mood.id} ${
                 isSelected ? 'mood-card--selected' : ''
               }`}
+              initial={reduceMotion ? false : { opacity: 0, y: 24, scale: 0.96 }}
+              animate={reduceMotion ? undefined : { opacity: 1, y: 0, scale: 1 }}
+              whileHover={reduceMotion ? undefined : { y: -7, scale: 1.025 }}
+              whileTap={reduceMotion ? undefined : { scale: 0.97 }}
+              transition={{ duration: 0.48, delay: reduceMotion ? 0 : MOOD_OPTIONS.indexOf(mood) * 0.075, ease: [0.22, 1, 0.36, 1] }}
             >
               <MoodCharacter mood={mood} variant="grid" />
 
@@ -79,7 +86,7 @@ export function MoodSelectionScreen({
                   <span>Elegir</span>
                 )}
               </span>
-            </button>
+            </motion.button>
           );
         })}
       </div>
