@@ -1,14 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import { MOOD_OPTIONS } from '../data/moods';
-import { MoodId } from '../types/mood';
+import type { MoodId } from '../types/mood';
 import { MoodCharacter } from './MoodCharacter';
 
 interface MoodSelectionScreenProps {
   userName: string;
   selectedMoodId: MoodId | null;
   onSelectMood: (moodId: MoodId) => void;
-  onConfirmMood: () => void;
+  onConfirmMood: (moodId?: MoodId) => void;
 }
 
 export function MoodSelectionScreen({
@@ -31,9 +31,11 @@ export function MoodSelectionScreen({
     if (transitionTimerRef.current !== null) {
       window.clearTimeout(transitionTimerRef.current);
     }
+
     onSelectMood(moodId);
+
     transitionTimerRef.current = window.setTimeout(() => {
-      onConfirmMood();
+      onConfirmMood(moodId);
     }, 180);
   }
 
@@ -43,6 +45,7 @@ export function MoodSelectionScreen({
         <h1 id="selection-heading" className="selection-title">
           ¿Cómo te sientes hoy, {userName}?
         </h1>
+
         <p className="selection-subtitle">
           Elige el personaje 3D que mejor representa tu ánimo en este momento.
         </p>
@@ -51,6 +54,7 @@ export function MoodSelectionScreen({
       <div className="mood-grid" role="group" aria-label="Estados de ánimo">
         {MOOD_OPTIONS.map((mood) => {
           const isSelected = selectedMoodId === mood.id;
+
           return (
             <button
               key={mood.id}
@@ -62,11 +66,13 @@ export function MoodSelectionScreen({
               }`}
             >
               <MoodCharacter mood={mood} variant="grid" />
+
               <span className="mood-name">{mood.label}</span>
+
               <span className="mood-selection-state">
                 {isSelected ? (
                   <>
-                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Seleccionado</span>
                   </>
                 ) : (
@@ -81,14 +87,15 @@ export function MoodSelectionScreen({
       <div className="selection-footer-mobile">
         <button
           type="button"
-          onClick={onConfirmMood}
+          onClick={() => onConfirmMood()}
           disabled={!selectedMoodId}
           className="btn-primary w-full sm:w-auto sm:min-w-[16rem]"
         >
           <span>
             {selectedMoodId ? 'Ver mi motivación' : 'Selecciona un estado'}
           </span>
-          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
     </section>

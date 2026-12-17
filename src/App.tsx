@@ -1,5 +1,5 @@
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Navigate,
   Route,
@@ -10,6 +10,10 @@ import {
 
 import { AuthScreen } from './components/AuthScreen';
 import { HeaderBar } from './components/HeaderBar';
+import {
+  MoodHistoryScreen,
+  type MoodHistoryEntry,
+} from './components/MoodHistoryScreen';
 import { MoodSelectionScreen } from './components/MoodSelectionScreen';
 import { MotivationScreen } from './components/MotivationScreen';
 import { OfflineIndicator } from './components/OfflineIndicator';
@@ -29,6 +33,9 @@ import {
   getStoredLastMood,
   saveLastMood,
 } from './utils/storage';
+
+const HISTORY_RETENTION_DAYS = 90;
+const HISTORY_PAGE_SIZE = 500;
 
 function LoadingScreen({ message }: { message: string }) {
   return (
@@ -144,7 +151,6 @@ function LoginPage() {
   } = useAuth();
 
   const location = useLocation();
-
   const requestedRedirect = getRedirectPath(location.state);
 
   if (loading) {
@@ -158,7 +164,6 @@ function LoginPage() {
       );
     }
 
-    // El rol administrativo tiene prioridad sobre rutas anteriores.
     const redirectTo = isAdmin
       ? '/admin'
       : requestedRedirect === '/admin'
@@ -173,6 +178,7 @@ function LoginPage() {
 
 function MoodApp() {
   const { user } = useAuth();
+  const userId = user?.id;
 
   const [currentStep, setCurrentStep] = useState<ScreenStep>('welcome');
 
@@ -186,17 +192,110 @@ function MoodApp() {
     Partial<Record<MoodId, number[]>>
   >({});
 
+  const [historyEnabled, setHistoryEnabled] = useState(false);
+  const [historyPromptDismissed, setHistoryPromptDismissed] = useState(false);
+
+  const [preferencesLoading, setPreferencesLoading] = useState(true);
+  const [preferencesSaving, setPreferencesSaving] = useState(false);
+  const [preferenceError, setPreferenceError] = useState<string | null>(null);
+
+  const [activitySaveError, setActivitySaveError] = useState<string | null>(null);
+  const [currentMoodSaved, setCurrentMoodSaved] = useState(false);
+  const [moodSaving, setMoodSaving] = useState(false);
+
+  const [historyEntries, setHistoryEntries] = useState<MoodHistoryEntry[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+
+  // Evita confirmar dos veces la transición a la pantalla de motivación.
+  const moodConfirmationRef = useRef(false);
+
+  // Evita insertar registros duplicados por clics repetidos.
+  const moodSaveInProgressRef = useRef(false);
+
   const userName =
     typeof user?.user_metadata?.full_name === 'string'
       ? user.user_metadata.full_name
       : user?.email?.split('@')[0] ?? '';
 
+  // Carga la preferencia del historial del usuario autenticado.
+  useEffect(() => {
+    let isActive = true;
+
+    async function loadPreference() {
+      setHistoryEnabled(false);
+      setHistoryPromptDismissed(false);
+      setPreferencesLoading(true);
+      setPreferenceError(null);
+      setActivitySaveError(null);
+
+      if (!userId) {
+        setPreferencesLoading(false);
+        return;
+      }
+
+      try {
+        const { data, error } = await supabase
+          .from('user_preferences')
+          .select('mood_history_enabled')
+          .eq('user_id', userId)
+          .maybeSingle();
+
+        if (!isActive) {
+          return;
+        }
+
+        if (error) {
+          console.error(
+            'Error cargando la preferencia del historial:',
+            error.message
+          );
+
+          setPreferenceError(
+            'No se pudo cargar tu preferencia de historial. Inténtalo nuevamente.'
+          );
+        } else {
+          setHistoryEnabled(data?.mood_history_enabled ?? false);
+        }
+      } catch (error) {
+        if (!isActive) {
+          return;
+        }
+
+        console.error('Error inesperado cargando la preferencia:', error);
+
+        setPreferenceError(
+          'No se pudo cargar tu preferencia de historial. Inténtalo nuevamente.'
+        );
+      } finally {
+        if (isActive) {
+          setPreferencesLoading(false);
+        }
+      }
+    }
+
+    loadPreference();
+
+    return () => {
+      isActive = false;
+    };
+  }, [userId]);
+
+  // Reinicia la experiencia cuando cambia la cuenta autenticada.
   useEffect(() => {
     setCurrentStep('welcome');
     setSelectedMoodId(getStoredLastMood());
     setQuoteIndex(0);
     setSeenQuotesByMood({});
-  }, [user?.id]);
+    setHistoryEntries([]);
+    setHistoryPromptDismissed(false);
+    setCurrentMoodSaved(false);
+    setMoodSaving(false);
+    setActivitySaveError(null);
+
+    moodConfirmationRef.current = false;
+    moodSaveInProgressRef.current = false;
+  }, [userId]);
 
   const selectedMood =
     MOOD_OPTIONS.find((item) => item.id === selectedMoodId) ??
@@ -231,6 +330,175 @@ function MoodApp() {
     }
   }
 
+  // Activa la función de historial, pero no registra ningún estado.
+  async function handleEnableHistory() {
+    if (
+      !userId ||
+      preferencesLoading ||
+      preferencesSaving ||
+      historyEnabled
+    ) {
+      return;
+    }
+
+    setPreferencesSaving(true);
+    setPreferenceError(null);
+
+    try {
+      const { error } = await supabase
+        .from('user_preferences')
+        .upsert(
+          {
+            user_id: userId,
+            mood_history_enabled: true,
+          },
+          {
+            onConflict: 'user_id',
+          }
+        );
+
+      if (error) {
+        console.error(
+          'Error activando el historial:',
+          error.message
+        );
+
+        setPreferenceError(
+          'No se pudo activar el historial. Inténtalo nuevamente.'
+        );
+
+        return;
+      }
+
+      setHistoryEnabled(true);
+      setHistoryPromptDismissed(false);
+      setActivitySaveError(null);
+    } catch (error) {
+      console.error('Error inesperado activando el historial:', error);
+
+      setPreferenceError(
+        'Ocurrió un problema al activar tu historial. Inténtalo nuevamente.'
+      );
+    } finally {
+      setPreferencesSaving(false);
+    }
+  }
+
+  // Guarda exclusivamente el estado que el usuario confirma.
+  async function handleSaveMood() {
+    if (
+      !userId ||
+      !selectedMoodId ||
+      !historyEnabled ||
+      currentMoodSaved ||
+      moodSaveInProgressRef.current
+    ) {
+      return;
+    }
+
+    moodSaveInProgressRef.current = true;
+    setMoodSaving(true);
+    setActivitySaveError(null);
+
+    try {
+      const { error } = await supabase
+        .from('mood_entries')
+        .insert({
+          id: crypto.randomUUID(),
+          user_id: userId,
+          mood_id: selectedMoodId,
+          occurred_at: new Date().toISOString(),
+        });
+
+      if (error) {
+        console.error(
+          'No se pudo guardar el estado de ánimo:',
+          error.message
+        );
+
+        setActivitySaveError(
+          'No se pudo guardar este estado de ánimo. Puedes intentarlo nuevamente.'
+        );
+
+        return;
+      }
+
+      setCurrentMoodSaved(true);
+    } catch (error) {
+      console.error('Error inesperado guardando el estado de ánimo:', error);
+
+      setActivitySaveError(
+        'Ocurrió un problema al guardar este estado. Puedes intentarlo nuevamente.'
+      );
+    } finally {
+      moodSaveInProgressRef.current = false;
+      setMoodSaving(false);
+    }
+  }
+
+  // Carga todos los registros del periodo de retención, sin límite de 100.
+  async function loadMoodHistory() {
+    if (!userId || !historyEnabled) {
+      return;
+    }
+
+    setHistoryLoading(true);
+    setHistoryError(null);
+
+    try {
+      const cutoffDate = new Date(
+        Date.now() - HISTORY_RETENTION_DAYS * 24 * 60 * 60 * 1000
+      ).toISOString();
+
+      const allEntries: MoodHistoryEntry[] = [];
+      let from = 0;
+
+      while (true) {
+        const { data, error } = await supabase
+          .from('mood_entries')
+          .select('id, mood_id, occurred_at')
+          .eq('user_id', userId)
+          .gte('occurred_at', cutoffDate)
+          .order('occurred_at', { ascending: true })
+          .order('id', { ascending: true })
+          .range(from, from + HISTORY_PAGE_SIZE - 1);
+
+        if (error) {
+          throw error;
+        }
+
+        const page = (data ?? []) as MoodHistoryEntry[];
+
+        allEntries.push(...page);
+
+        if (page.length < HISTORY_PAGE_SIZE) {
+          break;
+        }
+
+        from += HISTORY_PAGE_SIZE;
+      }
+
+      setHistoryEntries(allEntries);
+    } catch (error) {
+      console.error('Error cargando el historial de ánimo:', error);
+
+      setHistoryError(
+        'No se pudo cargar tu historial. Comprueba tu conexión e inténtalo nuevamente.'
+      );
+    } finally {
+      setHistoryLoading(false);
+    }
+  }
+
+  async function handleOpenHistory() {
+    if (!historyEnabled) {
+      return;
+    }
+
+    setCurrentStep('history');
+    await loadMoodHistory();
+  }
+
   function handleSelectMood(moodId: MoodId) {
     const mood = MOOD_OPTIONS.find((item) => item.id === moodId);
 
@@ -253,23 +521,30 @@ function MoodApp() {
     saveLastMood(moodId);
     setQuoteIndex(nextIndex);
 
-    setSeenQuotesByMood((prev) => ({
-      ...prev,
+    // Una nueva selección requiere una nueva decisión de guardado.
+    setCurrentMoodSaved(false);
+    setActivitySaveError(null);
+    moodConfirmationRef.current = false;
+
+    setSeenQuotesByMood((previous) => ({
+      ...previous,
       [moodId]: updatedSeenIndices,
     }));
   }
 
-  function handleConfirmMood() {
-    if (!selectedMoodId) {
+  function handleConfirmMood(moodIdOverride?: MoodId) {
+    const moodIdToConfirm = moodIdOverride ?? selectedMoodId;
+
+    if (!moodIdToConfirm || moodConfirmationRef.current) {
       return;
     }
 
+    moodConfirmationRef.current = true;
     setCurrentStep('motivation');
   }
 
   function handleNextQuote() {
     const moodId = selectedMood.id;
-
     const seenForMood = seenQuotesByMood[moodId] ?? [quoteIndex];
 
     const { nextIndex, updatedSeenIndices } = pickRandomUnseenQuoteIndex(
@@ -280,14 +555,22 @@ function MoodApp() {
 
     setQuoteIndex(nextIndex);
 
-    setSeenQuotesByMood((prev) => ({
-      ...prev,
+    setSeenQuotesByMood((previous) => ({
+      ...previous,
       [moodId]: updatedSeenIndices,
     }));
   }
 
   function handleBack() {
+    if (currentStep === 'history') {
+      setCurrentStep('motivation');
+      return;
+    }
+
     if (currentStep === 'motivation') {
+      moodConfirmationRef.current = false;
+      setCurrentMoodSaved(false);
+      setActivitySaveError(null);
       setCurrentStep('selection');
       return;
     }
@@ -295,6 +578,28 @@ function MoodApp() {
     if (currentStep === 'selection') {
       setCurrentStep('welcome');
     }
+  }
+
+  function handleStartSelection() {
+    moodConfirmationRef.current = false;
+    setCurrentStep('selection');
+  }
+
+  function handleChooseAnotherMood() {
+    moodConfirmationRef.current = false;
+    setCurrentMoodSaved(false);
+    setActivitySaveError(null);
+    setCurrentStep('selection');
+  }
+
+  function handleDismissHistoryPrompt() {
+    setHistoryPromptDismissed(true);
+    setPreferenceError(null);
+  }
+
+  function handleReopenHistoryPrompt() {
+    setHistoryPromptDismissed(false);
+    setPreferenceError(null);
   }
 
   return (
@@ -314,7 +619,7 @@ function MoodApp() {
           <WelcomeScreen
             userName={userName}
             onUpdateName={handleUpdateName}
-            onContinue={() => setCurrentStep('selection')}
+            onContinue={handleStartSelection}
           />
         )}
 
@@ -332,7 +637,30 @@ function MoodApp() {
             mood={selectedMood}
             quoteIndex={quoteIndex}
             onNextQuote={handleNextQuote}
-            onChooseAnotherMood={() => setCurrentStep('selection')}
+            onChooseAnotherMood={handleChooseAnotherMood}
+            historyEnabled={historyEnabled}
+            historyPromptDismissed={historyPromptDismissed}
+            preferencesLoading={preferencesLoading}
+            preferencesSaving={preferencesSaving}
+            preferenceError={preferenceError}
+            activitySaveError={activitySaveError}
+            currentMoodSaved={currentMoodSaved}
+            moodSaving={moodSaving}
+            onSaveMood={handleSaveMood}
+            onEnableHistory={handleEnableHistory}
+            onDismissHistoryPrompt={handleDismissHistoryPrompt}
+            onReopenHistoryPrompt={handleReopenHistoryPrompt}
+            onOpenHistory={handleOpenHistory}
+          />
+        )}
+
+        {currentStep === 'history' && (
+          <MoodHistoryScreen
+            entries={historyEntries}
+            loading={historyLoading}
+            error={historyError}
+            onRetry={loadMoodHistory}
+            onBack={handleBack}
           />
         )}
       </main>
@@ -345,7 +673,6 @@ function MoodApp() {
 export default function App() {
   const { recoveryPending } = useAuth();
 
-  // La recuperación tiene prioridad sobre cualquier ruta.
   if (recoveryPending) {
     return <AuthScreen />;
   }

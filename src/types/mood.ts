@@ -6,7 +6,12 @@ export type MoodId =
   | 'enojado'
   | 'triste';
 
-export type ScreenStep = 'setup' | 'welcome' | 'selection' | 'motivation';
+export type ScreenStep =
+  | 'setup'
+  | 'welcome'
+  | 'selection'
+  | 'motivation'
+  | 'history';
 
 export interface MoodOption {
   id: MoodId;

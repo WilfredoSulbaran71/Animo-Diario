@@ -1,6 +1,5 @@
-
 import { ArrowLeft, LogOut } from 'lucide-react';
-import { ScreenStep } from '../types/mood';
+import type { ScreenStep } from '../types/mood';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface HeaderBarProps {
@@ -14,6 +13,7 @@ const STEP_LABELS: Record<ScreenStep, string> = {
   welcome: '1 / 3 · Bienvenida',
   selection: '2 / 3 · Estado de ánimo',
   motivation: '3 / 3 · Motivación',
+  history: 'Mi historial',
 };
 
 export function HeaderBar({

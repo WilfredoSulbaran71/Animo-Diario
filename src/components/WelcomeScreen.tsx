@@ -1,4 +1,5 @@
-import { FormEvent, useState } from 'react';
+
+import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowRight, Pencil } from 'lucide-react';
 import { WelcomeMotif } from './WelcomeMotif';
 
@@ -16,12 +17,19 @@ export function WelcomeScreen({
   const [isEditingName, setIsEditingName] = useState(false);
   const [draftName, setDraftName] = useState(userName);
 
+  useEffect(() => {
+    setDraftName(userName);
+  }, [userName]);
+
   function handleNameSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     const cleaned = draftName.trim();
+
     if (cleaned) {
       onUpdateName(cleaned);
     }
+
     setIsEditingName(false);
   }
 
@@ -31,7 +39,10 @@ export function WelcomeScreen({
   }
 
   return (
-    <section className="welcome-layout screen-enter" aria-labelledby="welcome-heading">
+    <section
+      className="welcome-layout screen-enter"
+      aria-labelledby="welcome-heading"
+    >
       <div className="welcome-card">
         <WelcomeMotif />
 
@@ -45,16 +56,18 @@ export function WelcomeScreen({
               <label htmlFor="user-name-input" className="sr-only">
                 Tu nombre
               </label>
+
               <input
                 id="user-name-input"
                 type="text"
                 value={draftName}
-                onChange={(e) => setDraftName(e.target.value)}
+                onChange={(event) => setDraftName(event.target.value)}
                 placeholder="Escribe tu nombre"
                 maxLength={24}
                 autoFocus
                 className="name-input"
               />
+
               <button type="submit" className="btn-secondary">
                 Guardar
               </button>
@@ -73,17 +86,19 @@ export function WelcomeScreen({
 
         <div className="flex flex-col items-center gap-2">
           <p className="welcome-question-main">¿Qué tal te va?</p>
-          <p className="welcome-question-sub">¿Cómo está tu ánimo hoy?</p>
+          <p className="welcome-question-sub">
+            ¿Cómo está tu ánimo hoy?
+          </p>
         </div>
 
-        <div className="w-full sm:w-auto pt-2">
+        <div className="w-full pt-2 sm:w-auto">
           <button
             type="button"
             onClick={onContinue}
             className="btn-primary w-full sm:w-auto"
           >
             <span>Elegir mi estado</span>
-            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       </div>
