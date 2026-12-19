@@ -1,8 +1,8 @@
-
 import { HeroSection } from '../components/landing/HeroSection';
 import { MoodIntroduction } from '../components/landing/MoodIntroduction';
 import { HowItWorks } from '../components/landing/HowItWorks';
 import { PhilosophySection } from '../components/landing/PhilosophySection';
+import { GiftCardSection } from '../components/landing/GiftCardSection';
 import { InvitationCTA } from '../components/landing/InvitationCTA';
 import { InvitationRequestForm } from '../components/landing/InvitationRequestForm';
 import { LandingFooter } from '../components/landing/LandingFooter';
@@ -45,6 +45,8 @@ export function LandingPage({ onLogin }: LandingPageProps) {
       </div>
 
       <Reveal><PhilosophySection /></Reveal>
+
+      <Reveal><GiftCardSection /></Reveal>
 
       <Reveal><InvitationCTA onRequestInvitation={handleRequestInvitation} /></Reveal>
 
