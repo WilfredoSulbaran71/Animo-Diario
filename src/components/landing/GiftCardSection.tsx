@@ -1,10 +1,18 @@
 
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Download, Gift, Link2, Share2, Sparkles } from 'lucide-react';
+import {
+  Download,
+  Gift,
+  Link2,
+  MessageCircle,
+  Share2,
+  Sparkles,
+  Smartphone,
+} from 'lucide-react';
 import './GiftCardSection.css';
 
-const SITE_URL = 'https://www.animodiario.site/';
+const SITE_URL = 'https://www.animodiario.site';
 const DEFAULT_DEDICATION = 'Hoy puede ser un nuevo comienzo.';
 const CARD_BACKGROUND = '/images/gift-card-sunrise.jpg';
 
@@ -18,9 +26,7 @@ function normalizeDedication(value: string): string {
 }
 
 function createGiftUrl(dedication: string): string {
-  const url = new URL('/regalo', SITE_URL);
-  url.searchParams.set('m', normalizeDedication(dedication));
-  return url.toString();
+  return `${SITE_URL}/regalo?m=${encodeURIComponent(dedication)}`;
 }
 
 function roundedRectPath(
@@ -83,11 +89,9 @@ function drawCenteredLines(
 }
 
 async function createGiftCardImage(
-  dedication: string,
+  cleanDedication: string,
   giftUrl: string,
 ): Promise<string> {
-  const cleanDedication = normalizeDedication(dedication);
-
   await Promise.all([
     document.fonts.load('italic 72px "Cormorant Garamond"'),
     document.fonts.load('600 27px "Plus Jakarta Sans"'),
@@ -105,8 +109,7 @@ async function createGiftCardImage(
 
   await new Promise<void>((resolve, reject) => {
     qrImage.onload = () => resolve();
-    qrImage.onerror = () =>
-      reject(new Error('No se pudo generar el código QR.'));
+    qrImage.onerror = () => reject(new Error('No se pudo generar el código QR.'));
   });
 
   const background = new Image();
@@ -114,8 +117,7 @@ async function createGiftCardImage(
 
   await new Promise<void>((resolve, reject) => {
     background.onload = () => resolve();
-    background.onerror = () =>
-      reject(new Error('No se pudo cargar la imagen de la tarjeta.'));
+    background.onerror = () => reject(new Error('No se pudo cargar la imagen de la tarjeta.'));
   });
 
   const canvas = document.createElement('canvas');
@@ -195,13 +197,9 @@ async function createGiftCardImage(
   context.fillStyle = '#194F57';
 
   const dedicationFontSize =
-    cleanDedication.length > 78
-      ? 48
-      : cleanDedication.length > 58
-        ? 56
-        : cleanDedication.length > 38
-          ? 66
-          : 76;
+    cleanDedication.length > 78 ? 48 :
+    cleanDedication.length > 58 ? 56 :
+    cleanDedication.length > 38 ? 66 : 76;
 
   context.font = `italic ${dedicationFontSize}px "Cormorant Garamond", Georgia, serif`;
 
@@ -245,11 +243,23 @@ async function createGiftCardImage(
   return canvas.toDataURL('image/png');
 }
 
+function dataUrlToFile(dataUrl: string, filename: string): File {
+  const [header, encodedData] = dataUrl.split(',');
+  const mimeType = header.match(/data:(.*?);base64/)?.[1] || 'image/png';
+  const binary = atob(encodedData);
+  const bytes = new Uint8Array(binary.length);
+
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+
+  return new File([bytes], filename, { type: mimeType });
+}
+
 function downloadDataUrl(dataUrl: string) {
   const link = document.createElement('a');
   link.href = dataUrl;
   link.download = 'animo-diario-regalo.png';
-
   document.body.appendChild(link);
   link.click();
   link.remove();
@@ -260,6 +270,7 @@ export function GiftCardSection() {
   const [cardImage, setCardImage] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(true);
   const [feedback, setFeedback] = useState('');
+  const [showShareOptions, setShowShareOptions] = useState(false);
 
   const cleanDedication = normalizeDedication(dedication);
   const giftUrl = createGiftUrl(cleanDedication);
@@ -269,7 +280,6 @@ export function GiftCardSection() {
 
     setIsGenerating(true);
     setCardImage(null);
-    setFeedback('');
 
     createGiftCardImage(cleanDedication, giftUrl)
       .then((image) => {
@@ -293,32 +303,29 @@ export function GiftCardSection() {
     };
   }, [cleanDedication, giftUrl]);
 
-  async function handleShareCard() {
-    if (!cardImage || isGenerating) return;
+  async function handleShareWithApps() {
+    if (!cardImage) return;
 
     setFeedback('');
 
     try {
-      const response = await fetch(cardImage);
-      const blob = await response.blob();
-
-      const file = new File([blob], 'animo-diario-regalo.png', {
-        type: 'image/png',
-      });
+      const file = dataUrlToFile(cardImage, 'animo-diario-regalo.png');
 
       const shareData = {
         files: [file],
         title: 'Un regalo para ti · Ánimo Diario',
-        text: `Te comparto un pequeño mensaje. Descubre Ánimo Diario.\n${giftUrl}`,
+        text: `Te comparto un pequeño mensaje. Abre tu regalo aquí:\n${giftUrl}`,
       };
 
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
         await navigator.share(shareData);
-        setFeedback('La tarjeta está lista para compartir.');
+        setFeedback(
+          'La tarjeta se compartió mediante las aplicaciones compatibles.',
+        );
       } else {
         downloadDataUrl(cardImage);
         setFeedback(
-          'La tarjeta se descargó. Ahora puedes adjuntarla en WhatsApp.',
+          'Este navegador no permite compartir archivos directamente. Descargamos la tarjeta para que puedas adjuntarla.',
         );
       }
     } catch (error) {
@@ -326,9 +333,29 @@ export function GiftCardSection() {
 
       console.error('No se pudo compartir la tarjeta:', error);
 
-      downloadDataUrl(cardImage);
       setFeedback(
-        'Descargamos la tarjeta para que puedas compartirla manualmente.',
+        'No se pudo abrir el menú de compartir. Puedes descargar la imagen y adjuntarla manualmente.',
+      );
+    }
+  }
+
+  function handleShareWithWhatsAppWeb() {
+    const message = `Te comparto un pequeño mensaje. Abre tu regalo aquí:\n${giftUrl}`;
+
+    const whatsappUrl =
+      `https://web.whatsapp.com/send?text=${encodeURIComponent(message)}`;
+
+    const openedWindow = window.open(whatsappUrl, '_blank');
+
+    if (openedWindow) {
+      openedWindow.opener = null;
+
+      setFeedback(
+        'WhatsApp Web se abrió con el mensaje y el enlace de tu tarjeta. Adjunta la imagen descargada si también quieres enviarla.',
+      );
+    } else {
+      setFeedback(
+        `El navegador bloqueó la ventana. Copia este enlace y ábrelo en WhatsApp Web: ${giftUrl}`,
       );
     }
   }
@@ -336,26 +363,27 @@ export function GiftCardSection() {
   async function handleShareLink() {
     setFeedback('');
 
-    const shareData = {
-      title: 'Ánimo Diario',
-      text: 'Un pequeño espacio para conectar contigo. Te regalo esta invitación.',
-      url: giftUrl,
-    };
-
     try {
       if (navigator.share) {
-        await navigator.share(shareData);
-        setFeedback('Gracias por compartir Ánimo Diario.');
+        await navigator.share({
+          title: 'Un regalo para ti · Ánimo Diario',
+          text: 'Te comparto un pequeño mensaje. Abre tu regalo aquí:',
+          url: giftUrl,
+        });
+
+        setFeedback('El enlace individual está listo para compartir.');
       } else if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(giftUrl);
-        setFeedback('Enlace copiado. Ya puedes pegarlo en WhatsApp.');
+        setFeedback('Enlace individual copiado. Ya puedes pegarlo donde quieras.');
       } else {
-        setFeedback(`Comparte este enlace: ${giftUrl}`);
+        setFeedback(`Copia este enlace para compartirlo: ${giftUrl}`);
       }
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return;
 
-      setFeedback(`Puedes compartir este enlace: ${giftUrl}`);
+      setFeedback(
+        `No se pudo compartir automáticamente. Copia este enlace: ${giftUrl}`,
+      );
     }
   }
 
@@ -373,9 +401,8 @@ export function GiftCardSection() {
           </h2>
 
           <p className="gift-card-description">
-            A veces, unas pocas palabras llegan justo cuando alguien las
-            necesita. Personaliza esta tarjeta y compártela con esa persona
-            especial.
+            A veces, unas pocas palabras llegan justo cuando alguien las necesita.
+            Personaliza esta tarjeta y compártela con esa persona especial.
           </p>
 
           <label className="gift-card-label" htmlFor="gift-card-dedication">
@@ -389,6 +416,7 @@ export function GiftCardSection() {
             onChange={(event) => {
               setDedication(event.target.value.slice(0, 100));
               setFeedback('');
+              setShowShareOptions(false);
             }}
             maxLength={100}
             rows={3}
@@ -403,8 +431,13 @@ export function GiftCardSection() {
             <button
               type="button"
               className="gift-card-button gift-card-button--primary"
-              onClick={handleShareCard}
+              onClick={() => {
+                setShowShareOptions((visible) => !visible);
+                setFeedback('');
+              }}
               disabled={!cardImage || isGenerating}
+              aria-expanded={showShareOptions}
+              aria-controls="gift-card-share-options"
             >
               <Share2 size={18} aria-hidden="true" />
               Compartir tarjeta
@@ -413,7 +446,14 @@ export function GiftCardSection() {
             <button
               type="button"
               className="gift-card-button gift-card-button--secondary"
-              onClick={() => cardImage && downloadDataUrl(cardImage)}
+              onClick={() => {
+                if (cardImage) {
+                  downloadDataUrl(cardImage);
+                  setFeedback(
+                    'Tarjeta descargada. El código QR abre esta misma tarjeta personalizada.',
+                  );
+                }
+              }}
               disabled={!cardImage || isGenerating}
             >
               <Download size={17} aria-hidden="true" />
@@ -429,6 +469,39 @@ export function GiftCardSection() {
               Compartir solo el enlace
             </button>
           </div>
+
+          {showShareOptions && (
+            <div
+              id="gift-card-share-options"
+              className="gift-card-share-options"
+              role="group"
+              aria-label="Métodos para compartir la tarjeta"
+            >
+              <button
+                type="button"
+                className="gift-card-share-option"
+                onClick={handleShareWithApps}
+              >
+                <Smartphone size={17} aria-hidden="true" />
+                <span>
+                  <strong>Compartir con aplicaciones</strong>
+                  <small>Abre el menú de compartir del dispositivo.</small>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className="gift-card-share-option"
+                onClick={handleShareWithWhatsAppWeb}
+              >
+                <MessageCircle size={17} aria-hidden="true" />
+                <span>
+                  <strong>Compartir por WhatsApp Web</strong>
+                  <small>Abre WhatsApp Web con el mensaje y el enlace.</small>
+                </span>
+              </button>
+            </div>
+          )}
 
           <p className="gift-card-feedback" role="status" aria-live="polite">
             {isGenerating ? 'Preparando tu tarjeta...' : feedback}

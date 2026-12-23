@@ -64,6 +64,10 @@ export default defineConfig(() => {
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,svg,woff,woff2}'],
           navigateFallback: '/index.html',
+          navigateFallbackDenylist: [
+            /^\/regalo\/?$/,
+            /^\/api(?:\/|$)/,
+          ],
           runtimeCaching: [
             {
               urlPattern: /\/src\/assets\/images\/.*\.(?:jpg|jpeg|png|webp)$/i,

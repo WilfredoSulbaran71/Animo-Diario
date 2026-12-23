@@ -7,7 +7,11 @@
       "destination": "/api/regalo"
     },
     {
-      "source": "/(.*)",
+      "source": "/regalo/",
+      "destination": "/api/regalo"
+    },
+    {
+      "source": "/((?!api/|src/|@vite/|@vite-plugin-pwa/|@react-refresh|@id/|@fs/|node_modules/|images/|assets/|favicon\\.ico$|icon\\.svg$|apple-touch-icon\\.png$|og-animo-diario\\.jpg$|manifest\\.webmanifest$|sw\\.js$|workbox-).*)",
       "destination": "/index.html"
     }
   ]
